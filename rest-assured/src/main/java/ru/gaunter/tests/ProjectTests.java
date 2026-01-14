@@ -66,7 +66,7 @@ public class ProjectTests extends BaseTest {
     @Test
     @DisplayName("NEG Запрос с невалидным токеном авторизации")
     void requestWithInvalidToken() {
-        Response response = given()
+        given()
                 .header("Authorization", "Bearer INVALID_TOKEN")
                 .get("/projects")
                 .then()

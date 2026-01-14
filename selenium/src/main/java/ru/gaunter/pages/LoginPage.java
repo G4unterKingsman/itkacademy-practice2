@@ -28,7 +28,7 @@ public class LoginPage {
             if (loginLink.isDisplayed()) {
                 loginLink.click();
             }
-        } catch (Exception e) {
+        } catch (Exception ignored) {
         }
 
         usernameField.sendKeys(username);

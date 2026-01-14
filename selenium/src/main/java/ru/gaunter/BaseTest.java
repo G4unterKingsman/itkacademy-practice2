@@ -3,7 +3,6 @@ package ru.gaunter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
-import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
@@ -29,12 +28,8 @@ public class BaseTest {
         return driverThreadLocal.get();
     }
 
-    protected WebDriverWait getWait() {
-        return waitThreadLocal.get();
-    }
-
     @BeforeEach
-    public void setUp(TestInfo testInfo) {
+    public void setUp() {
         System.setProperty("webdriver.chrome.driver", "D:\\dev\\chromedriver-win64\\chromedriver.exe");
         WebDriver driver = new ChromeDriver();
 

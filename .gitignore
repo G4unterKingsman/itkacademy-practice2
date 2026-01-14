@@ -41,4 +41,5 @@ build/
 /conf/
 /data/
 /logs/
-/youtrack/
+/backups/
+/backups/
