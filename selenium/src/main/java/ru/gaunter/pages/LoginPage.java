@@ -5,8 +5,7 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
 
-public class LoginPage {
-    private final WebDriver driver;
+public class LoginPage extends BasePage{
     @FindBy(id = "username")
     private WebElement usernameField;
 
@@ -19,8 +18,7 @@ public class LoginPage {
     private WebElement loginLink;
 
     public LoginPage(WebDriver driver) {
-        this.driver = driver;
-        PageFactory.initElements(driver, this);
+        super(driver,3);
     }
 
     public void login(String username, String password) {

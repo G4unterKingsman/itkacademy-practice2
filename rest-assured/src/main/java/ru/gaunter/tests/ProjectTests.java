@@ -1,79 +1,58 @@
 package ru.gaunter.tests;
 
-import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.Extensions;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import ru.gaunter.api.ProjectApi;
 import ru.gaunter.dto.Project;
+import ru.gaunter.spec.ResponseSpecs;
+import ru.gaunter.utils.YouTrackClient;
 
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.*;
 
 
 @Execution(ExecutionMode.CONCURRENT)
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class ProjectTests extends BaseTest {
+class ProjectTests {
+
+    private static final String TEST_PROJECT_ID = YouTrackClient.PROJECT_ID;
 
     @Test
     @DisplayName("POS Получение всех проектов")
-    void getAllIssue() {
-        Project[] projects = given()
-                .spec(requestSpec)
-                .queryParam("fields", "id,name,shortName")
-                .when()
-                .get("/admin/projects")
-                .then()
-                .statusCode(200)
-                .extract()
-                .as(Project[].class);
+    void getAllProjects() {
+        Project[] projects = ProjectApi.getProjects("id", "name", "shortName");
+
+        assertTrue(projects.length > 0, "Должен быть хотя бы один проект");
 
         for (Project project : projects) {
-            assertNotNull(project.getId());
+            assertNotNull(project.getId(), "ID проекта не должен быть null");
+            assertNotNull(project.getName(), "Имя проекта не должно быть null");
         }
-
     }
 
     @Test
-    @DisplayName("POS Получение проекта по ID")
+    @DisplayName("POS Получение проекта по существующему ID")
     void getProjectById() {
-        given()
-                .spec(requestSpec)
-                .queryParam("fields", "id")
-                .when()
-                .get("/admin/projects/" + testProject.getId())
-                .then()
-                .statusCode(200)
-                .body("id", equalTo(testProject.getId()))
-                .extract()
-                .as(Project.class);
+        Project project = ProjectApi.getProject(TEST_PROJECT_ID, "id", "name", "shortName");
+
+        assertEquals(TEST_PROJECT_ID, project.getId(), "ID проекта должен совпадать");
+        assertNotNull(project.getName(), "Имя проекта не должно быть null");
     }
 
     @Test
-    @DisplayName("NEG Получение проекта с несуществующим ID")
-    void getProjectByInvalidId() {
-        given()
-                .spec(requestSpec)
-                .queryParam("fields", "id")
-                .when()
-                .get("/admin/projects/" + "INVALID_ID")
-                .then()
-                .statusCode(404)
-                .extract()
-                .response();
+    @DisplayName("POS Получение проекта по ID с минимальным набором полей")
+    void getProjectByIdWithMinimalFields() {
+        Project project = ProjectApi.getProject(TEST_PROJECT_ID, "id");
+
+        assertEquals(TEST_PROJECT_ID, project.getId(), "ID проекта должен совпадать");
     }
 
     @Test
     @DisplayName("NEG Запрос с невалидным токеном авторизации")
     void requestWithInvalidToken() {
-        given()
-                .header("Authorization", "Bearer INVALID_TOKEN")
-                .get("/projects")
+        ProjectApi.getProjectsWithInvalidToken()
                 .then()
-                .statusCode(401)
-                .extract()
-                .response();
-
+                .spec(ResponseSpecs.unauthorizedResponse());
     }
-
 }

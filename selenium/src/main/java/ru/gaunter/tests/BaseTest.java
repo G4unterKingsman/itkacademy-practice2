@@ -1,4 +1,4 @@
-package ru.gaunter;
+package ru.gaunter.tests;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,6 +9,7 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import ru.gaunter.TestResultListener;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -52,7 +53,7 @@ public class BaseTest {
         }
     }
 
-    protected void takeScreenshot(String testName) {
+    public void takeScreenshot(String testName) {
         try {
             String fileName = testName + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".png";
 

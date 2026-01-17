@@ -3,15 +3,8 @@ package ru.gaunter.pages;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
-import org.openqa.selenium.support.PageFactory;
-import org.openqa.selenium.support.pagefactory.AjaxElementLocatorFactory;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
-import java.time.Duration;
-
-public class AgileBoardPage {
-    private final WebDriver driver;
-    private final WebDriverWait wait;
+public class AgileBoardPage extends BasePage{
 
     @FindBy(xpath = "//button[@data-test='Новая карточка']")
     private WebElement newCardButton;
@@ -23,9 +16,7 @@ public class AgileBoardPage {
     private WebElement agileBoardTitle;
 
     public AgileBoardPage(WebDriver driver) {
-        this.driver = driver;
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(2));
-        PageFactory.initElements(new AjaxElementLocatorFactory(driver,10), this);
+        super(driver, 5);
     }
 
 

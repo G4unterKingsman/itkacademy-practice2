@@ -6,7 +6,6 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
-import ru.gaunter.BaseTest;
 import ru.gaunter.pages.DashboardPage;
 import ru.gaunter.pages.LoginPage;
 

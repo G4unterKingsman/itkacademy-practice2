@@ -5,15 +5,17 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
+import ru.gaunter.api.IssueApi;
 import ru.gaunter.dto.Issue;
 import ru.gaunter.dto.Project;
+import ru.gaunter.spec.ResponseSpecs;
+import ru.gaunter.utils.YouTrackClient;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@Execution(ExecutionMode.CONCURRENT)
 @DisplayName("Тесты управления задачами в YouTrack")
+@Execution(ExecutionMode.CONCURRENT)
 public class IssueTests extends BaseTest {
 
     private static String generateUniqueTestId() {
@@ -24,43 +26,32 @@ public class IssueTests extends BaseTest {
     @ParameterizedTest
     @CsvFileSource(resources = "/test-data/issue.csv", numLinesToSkip = 1)
     void createIssueWithValidData(String summary, String description) {
-        String testId = generateUniqueTestId();
 
-        Issue createdIssue = given()
-                .spec(requestSpec)
-                .body(new Issue(summary + testId, description + testId, testProject))
-                .when()
-                .post("/issues")
-                .then()
-                .statusCode(200)
-                .extract()
-                .as(Issue.class);
+        String testId = generateUniqueTestId();
+        String expectedSummary = summary + testId;
+        String expectedDescription = description + testId;
+
+        Issue createdIssue = IssueApi.createIssue(new Issue(expectedSummary, expectedDescription, testProject));
 
         assertNotNull(createdIssue.getId(), "ID задачи не должен быть null");
+        assertEquals(expectedSummary, createdIssue.getSummary());
 
-        cleanupIssue(createdIssue.getId());
+        createdIssues.add(createdIssue.getId());
     }
 
-    @Test
+
     @DisplayName("POS Получение задачи по существующему ID")
-    void getIssueById() {
+    @ParameterizedTest
+    @CsvFileSource(resources = "/test-data/issue.csv", numLinesToSkip = 1)
+    void getIssueById(String summary, String description) {
         String testId = generateUniqueTestId();
-        String issueId = createIssueForTest("Test_" + testId, "Description_" + testId);
-        Issue retrievedIssue = given()
-                .spec(requestSpec)
-                .queryParam("fields", "id,summary")
-                .when()
-                .get("/issues/" + issueId)
-                .then()
-                .statusCode(200)
-                .body("id", equalTo(issueId))
-                .body("summary", equalTo("Test_" + testId))
-                .extract()
-                .as(Issue.class);
+        String expectedSummary = summary + testId;
+
+        String issueId = createTestIssue(expectedSummary, description + testId);
+        Issue retrievedIssue = IssueApi.getIssue(issueId, "id", "summary");
 
         assertEquals(issueId, retrievedIssue.getId());
-
-        cleanupIssue(issueId);
+        assertEquals(expectedSummary, retrievedIssue.getSummary());
     }
 
     @ParameterizedTest
@@ -68,21 +59,19 @@ public class IssueTests extends BaseTest {
     @DisplayName("POS Удаление задачи по существующему ID")
     void deleteIssueById(String summary, String description) {
         String testId = generateUniqueTestId();
-        String issueId = createIssueForTest(summary + testId, description + testId);
+        String issueId = createTestIssue(summary + testId, description + testId);
+
+        IssueApi.deleteIssue(issueId);
+
+        // удаляет из списка очистки
+        createdIssues.remove(issueId);
 
         given()
-                .spec(requestSpec)
+                .spec(IssueApi.getBaseSpec())
                 .when()
-                .delete("/issues/" + issueId)
+                .get("/issues/{id}", issueId)
                 .then()
-                .statusCode(200);
-
-        given()
-                .spec(requestSpec)
-                .when()
-                .get("/issues/" + issueId)
-                .then()
-                .statusCode(404);
+                .spec(ResponseSpecs.notFoundResponse());
     }
 
     @ParameterizedTest
@@ -91,33 +80,18 @@ public class IssueTests extends BaseTest {
     void updateIssueSummary(String summary, String description) {
         String testId = generateUniqueTestId();
         String newSummary = "NEW_" + summary + testId;
+        String issueId = createTestIssue(summary + testId, description + testId);
 
-        String issueId = createIssueForTest(summary + testId, description + testId);
-        Issue updateRequest = new Issue(newSummary,description,testProject);
-
-        Issue updatedIssue = given()
-                .spec(requestSpec)
-                .body(updateRequest)
-                .queryParam("fields", "id,summary")
-                .when()
-                .post("/issues/" + issueId)
-                .then()
-                .statusCode(200)
-                .extract()
-                .as(Issue.class);
+        Issue updatedIssue = IssueApi.updateIssue(
+                issueId,
+                new Issue(newSummary, description, testProject),
+                "id", "summary"
+        );
 
         assertEquals(newSummary, updatedIssue.getSummary(), "Summary задачи должен обновиться");
 
-        given()
-                .spec(requestSpec)
-                .queryParam("fields", "id,summary")
-                .when()
-                .get("/issues/" + issueId)
-                .then()
-                .statusCode(200)
-                .body("summary", equalTo(newSummary));
-
-        cleanupIssue(issueId);
+        Issue verifiedIssue = IssueApi.getIssue(issueId, "id", "summary");
+        assertEquals(newSummary, verifiedIssue.getSummary());
     }
 
     @ParameterizedTest
@@ -125,14 +99,10 @@ public class IssueTests extends BaseTest {
     @DisplayName("NEG Создание задачи без summary")
     void createIssueWithoutSummary(String description) {
         String testId = generateUniqueTestId();
-        given()
-                .spec(requestSpec)
-                .body(new Issue(null, description + testId, testProject))
-                .when()
-                .post("/issues")
+
+        IssueApi.createIssueRaw(new Issue(null, description + testId, testProject))
                 .then()
-                .statusCode(400)
-                .body(not(emptyString()));
+                .spec(ResponseSpecs.badRequestResponse());
     }
 
     @ParameterizedTest
@@ -140,14 +110,10 @@ public class IssueTests extends BaseTest {
     @DisplayName("NEG Создание задачи с пустым summary")
     void createIssueWithEmptySummary(String description) {
         String testId = generateUniqueTestId();
-        Issue invalidIssue = new Issue("", description + testId, testProject);
-        given()
-                .spec(requestSpec)
-                .body(invalidIssue)
-                .when()
-                .post("/issues")
+
+        IssueApi.createIssueRaw(new Issue("", description + testId, testProject))
                 .then()
-                .statusCode(400);
+                .spec(ResponseSpecs.badRequestResponse());
     }
 
     @ParameterizedTest
@@ -155,67 +121,37 @@ public class IssueTests extends BaseTest {
     @DisplayName("NEG Создание задачи в несуществующем проекте")
     void createIssueWithNotExistProject(String summary, String description) {
         String testId = generateUniqueTestId();
-        Issue invalidIssue = new Issue(summary + testId, description + testId,
-                new Project("NOT_EXIST_PROJECT"));
 
-        given()
-                .spec(requestSpec)
-                .body(invalidIssue)
-                .when()
-                .post("/issues")
+        IssueApi.createIssueRaw(
+                        new Issue(summary + testId, description + testId, new Project("NOT_EXIST_PROJECT"))
+                )
                 .then()
-                .statusCode(400);
+                .spec(ResponseSpecs.badRequestResponse());
     }
 
     @Test
     @DisplayName("NEG Получение задачи с несуществующим ID")
     void getIssueByIdWithNotExistId() {
-        String nonExistentId = "NON_EXISTENT_" + generateUniqueTestId();
+        String nonExistentId = "NON_EXIST_" + generateUniqueTestId();
 
         given()
-                .spec(requestSpec)
+                .spec(IssueApi.getBaseSpec())
                 .when()
-                .get("/issues/" + nonExistentId)
+                .get("/issues/{id}", nonExistentId)
                 .then()
-                .statusCode(404);
+                .spec(ResponseSpecs.notFoundResponse());
     }
 
     @Test
     @DisplayName("NEG Запрос с невалидным токеном авторизации")
     void requestWithInvalidToken() {
         given()
+                .baseUri(YouTrackClient.BASE_URL)
+                .basePath(YouTrackClient.API_PATH)
                 .header("Authorization", "Bearer INVALID_TOKEN_" + generateUniqueTestId())
                 .when()
                 .get("/issues")
                 .then()
-                .statusCode(401);
+                .spec(ResponseSpecs.unauthorizedResponse());
     }
-
-
-    private String createIssueForTest(String summary, String description) {
-        return given()
-                .spec(requestSpec)
-                .body(new Issue(summary, description, testProject))
-                .when()
-                .post("/issues")
-                .then()
-                .statusCode(200)
-                .extract()
-                .jsonPath()
-                .getString("id");
-    }
-
-    private void cleanupIssue(String issueId) {
-        try {
-            given()
-                    .spec(requestSpec)
-                    .when()
-                    .delete("/issues/" + issueId)
-                    .then()
-                    .statusCode(anyOf(is(200), is(204)));
-        } catch (Exception e) {
-            System.err.println("Не удалось удалить задачу " + issueId + ": " + e.getMessage());
-        }
-    }
-
 }

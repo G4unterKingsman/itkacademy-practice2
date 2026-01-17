@@ -4,7 +4,6 @@ package ru.gaunter.tests;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
-import ru.gaunter.BaseTest;
 import ru.gaunter.pages.DashboardPage;
 import ru.gaunter.pages.LoginPage;
 
